@@ -28,4 +28,10 @@ public class SdkHeartbeatController : ControllerBase
 
 		return Ok(new { ok = true, server_time = DateTime.UtcNow });
 	}
+    [HttpGet("{projectId:int}")]
+    public async Task<IActionResult> Get(int projectId)
+    {
+        var status = await _heartbeatService.GetHeartbeatStatus(projectId);
+        return Ok(status);
+    }
 }
