@@ -26,22 +26,27 @@ public class HeartbeatService : IHeartbeatService
     // ---------------------------------------------------------------
     // SDK -> server
     // ---------------------------------------------------------------
-    public async Task<bool> ReceiveHeartbeat(string apiKey, HeartbeatRequest request)
+    public async Task<HeartbeatReceiveResult> ReceiveHeartbeat(string apiKey, HeartbeatRequest request)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
-            return false;
+            return HeartbeatReceiveResult.Unauthorized;
 
         var apiKeyHash = ApiKeyGenerator.Hash(apiKey);
 
-        var projectId = await _context.Projects
+        var project = await _context.Projects
+            .AsNoTracking()
             .Where(p => p.api_key_hash == apiKeyHash)
-            .Select(p => (int?)p.id)
+            .Select(p => new { p.id, p.heartbeat_enabled })
             .FirstOrDefaultAsync();
 
-        if (projectId == null)
-            return false;
+        if (project == null)
+            return HeartbeatReceiveResult.Unauthorized;
 
-        var pid = projectId.Value;
+        // Optional feature: when switched off in the dashboard, accept the call but store nothing.
+        if (!project.heartbeat_enabled)
+            return HeartbeatReceiveResult.Disabled;
+
+        var pid = project.id;
         var now = DateTime.UtcNow;
 
         var instanceId = string.IsNullOrWhiteSpace(request.instance_id)
@@ -87,7 +92,7 @@ public class HeartbeatService : IHeartbeatService
             // Two first heartbeats from the same instance raced on the unique index.
             // The row exists now, so the next heartbeat will simply update it.
             _context.Entry(heartbeat).State = EntityState.Detached;
-            return true;
+            return HeartbeatReceiveResult.Accepted;
         }
 
         if (isNew)
@@ -100,14 +105,34 @@ public class HeartbeatService : IHeartbeatService
                 .ExecuteDeleteAsync(); // EF Core 7+
         }
 
-        return true;
+        return HeartbeatReceiveResult.Accepted;
     }
 
     // ---------------------------------------------------------------
     // Dashboard
     // ---------------------------------------------------------------
-    public async Task<HeartbeatStatusResponse> GetHeartbeatStatus(int projectId)
+    public async Task<HeartbeatStatusResponse?> GetHeartbeatStatus(int projectId)
     {
+        var enabled = await _context.Projects
+            .AsNoTracking()
+            .Where(p => p.id == projectId)
+            .Select(p => (bool?)p.heartbeat_enabled)
+            .FirstOrDefaultAsync();
+
+        if (enabled == null)
+            return null; // no such project
+
+        if (enabled == false)
+        {
+            return new HeartbeatStatusResponse
+            {
+                project_id = projectId,
+                heartbeat_enabled = false,
+                state = "Disabled",
+                diagnosis = "Disabled"
+            };
+        }
+
         var now = DateTime.UtcNow;
 
         var instances = await _context.Heartbeats
@@ -170,6 +195,7 @@ public class HeartbeatService : IHeartbeatService
         return new HeartbeatStatusResponse
         {
             project_id = projectId,
+            heartbeat_enabled = true,
             state = state,
             diagnosis = diagnosis,
             last_heartbeat_at = instances.FirstOrDefault()?.last_heartbeat_at,
@@ -194,6 +220,20 @@ public class HeartbeatService : IHeartbeatService
                 })
                 .ToList()
         };
+    }
+
+    public async Task<bool> SetHeartbeatEnabled(int projectId, bool enabled)
+    {
+        var project = await _context.Projects.FirstOrDefaultAsync(p => p.id == projectId);
+
+        if (project == null)
+            return false;
+
+        project.heartbeat_enabled = enabled;
+        await _context.SaveChangesAsync();
+
+        // Existing heartbeat rows are kept, so turning it back on shows the earlier instances again.
+        return true;
     }
 
     // ---------------------------------------------------------------

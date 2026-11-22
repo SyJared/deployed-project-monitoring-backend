@@ -17,4 +17,6 @@ public class Projects
     = new List<DeploymentChecks>();
 
     public string? api_key_hash { get; set; }
+
+    public bool heartbeat_enabled { get; set; }
 }

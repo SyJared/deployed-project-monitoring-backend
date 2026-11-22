@@ -199,6 +199,9 @@ namespace Deployed_Project_Monitoring_Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("heartbeat_enabled")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("last_checked_at")
                         .HasColumnType("timestamp with time zone");
 

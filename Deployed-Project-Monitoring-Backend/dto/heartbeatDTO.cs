@@ -34,16 +34,24 @@ public class HeartbeatInstanceInfo
     public double? cpu_percent { get; set; }
 }
 
+public class HeartbeatSettingsRequest
+{
+    public bool enabled { get; set; }
+}
+
 public class HeartbeatStatusResponse
 {
     public int project_id { get; set; }
 
-    /// <summary>NoData | Alive | Missed</summary>
+    /// <summary>The per-project on/off switch. When false, heartbeats are ignored and nothing else is filled in.</summary>
+    public bool heartbeat_enabled { get; set; } = true;
+
+    /// <summary>Disabled | NoData | Alive | Missed</summary>
     public string state { get; set; } = "NoData";
 
     /// <summary>
     /// Combines the external ping with the SDK heartbeat:
-    /// Healthy | AppRunningButUnreachable | AppLikelyDown | SdkNotReporting | NoSdkData | Unknown
+    /// Disabled | Healthy | AppRunningButUnreachable | AppLikelyDown | SdkNotReporting | NoSdkData | Unknown
     /// </summary>
     public string diagnosis { get; set; } = "Unknown";
 
