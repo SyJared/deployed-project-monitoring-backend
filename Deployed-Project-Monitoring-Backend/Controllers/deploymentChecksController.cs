@@ -1,13 +1,15 @@
-
 using DeploymentChecksInterface;
 using DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Security;
 
 
 namespace Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class MonitoringController : ControllerBase
 {
     private readonly IDeploymentChecksService _deploymentChecksService;
@@ -17,6 +19,7 @@ public class MonitoringController : ControllerBase
         _deploymentChecksService = monitor;
     }
 
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpPost("check/{projectId:int}")]
     public async Task<IActionResult> CheckProject(int projectId)
     {
@@ -41,10 +44,11 @@ public class MonitoringController : ControllerBase
             error_message = result.error_message
         });
     }
+    [Authorize(Policy = AuthPolicies.SameUser)]
     [HttpPost("check-all/{userId:int}")]
     public async Task<IActionResult> CheckAllProjects(int userId)
     {
-        
+
         var results = await _deploymentChecksService.CheckAllProjects(userId);
 
         return Ok(results?.Select(r => new DeploymentCheckResponse
@@ -58,6 +62,7 @@ public class MonitoringController : ControllerBase
             error_message = r.error_message
         }));
     }
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpGet("uptime/{projectId:int}")]
     public async Task<IActionResult> GetUptime(
     int projectId,
@@ -70,6 +75,7 @@ public class MonitoringController : ControllerBase
 
         return Ok(result);
     }
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpGet("downtime/{projectId:int}")]
     public async Task<IActionResult> GetDowntimeHistory(int projectId)
     {
@@ -84,6 +90,7 @@ public class MonitoringController : ControllerBase
             status = d.status.ToString()
         }));
     }
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpGet("downtime/{projectId:int}/ongoing")]
     public async Task<IActionResult> GetOngoingDowntime(int projectId)
     {

@@ -1,6 +1,8 @@
 using DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SDKInterface;
+using Security;
 
 namespace Controllers; // <- use the same namespace as your existing controllers
 
@@ -15,7 +17,8 @@ public class SdkHeartbeatController : ControllerBase
         _heartbeatService = heartbeatService;
     }
 
-    // Called by the SDK (API key).
+    // Called by the SDK: authenticated by the project API key (X-API-Key), checked in the service.
+    [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> Post(
         [FromHeader(Name = "X-API-Key")] string? apiKey,
@@ -36,6 +39,7 @@ public class SdkHeartbeatController : ControllerBase
     }
 
     // Called by the dashboard.
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpGet("{projectId:int}")]
     public async Task<IActionResult> Get(int projectId)
     {
@@ -48,6 +52,7 @@ public class SdkHeartbeatController : ControllerBase
     }
 
     // Called by the dashboard: the on/off switch.
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpPut("{projectId:int}/enabled")]
     public async Task<IActionResult> SetEnabled(int projectId, [FromBody] HeartbeatSettingsRequest request)
     {

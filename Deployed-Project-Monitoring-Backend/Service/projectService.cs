@@ -53,31 +53,3 @@ public class ProjectService : IProjectService
 			.ToListAsync();
 	}
 }
-/*
-const { DeploymentMonitor } = require("deployment-monitoring-sdk");
-
-const monitor = new DeploymentMonitor({
-    apiKey: process.env.DPM_API_KEY,
-});
-
-async function main() {
-    try {
-        const result = await monitor.reportDeployment({
-            version: "1.0.0",
-            environment: "Production",
-            deployment_id: "sdk-test-001",
-            commit_hash: "test-commit",
-            deployed_at: new Date().toISOString(),
-        });
-
-        console.log("Deployment report successful!");
-        console.log(result);
-    } catch (error) {
-        console.error("Deployment report failed:", error);
-    }
-}
-
-main();
-
-DPM_API_KEY=dpm_live_N5ot3MLCJ6WnqWOAd2tmh0E1Nql5M2WvjDTq51zDvBk
-*/

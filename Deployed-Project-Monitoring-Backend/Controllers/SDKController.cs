@@ -1,7 +1,8 @@
-
 using DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SDKInterface;
+using Security;
 
 namespace Controllers;
 
@@ -18,6 +19,7 @@ public class SDKController : ControllerBase
     }
 
 
+    [AllowAnonymous] // called by the SDK: authenticated by the project API key (X-API-Key), checked in the service
     [HttpPost("deployments")]
     public async Task<IActionResult> ReportDeployment(
         [FromHeader(Name = "X-API-Key")] string apiKey,
@@ -53,6 +55,7 @@ public class SDKController : ControllerBase
         });
     }
 
+    [Authorize(Policy = AuthPolicies.ProjectOwner)]
     [HttpGet("deployments/{projectId:int}")]
     public async Task<IActionResult> GetDeploymentHistory(int projectId)
     {
