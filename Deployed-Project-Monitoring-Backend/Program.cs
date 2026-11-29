@@ -43,6 +43,7 @@ builder.Services.AddScoped<
     DeploymentReportService>();
 
 builder.Services.AddScoped<IHeartbeatService, HeartbeatService>();
+builder.Services.AddGitHubIntegration();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

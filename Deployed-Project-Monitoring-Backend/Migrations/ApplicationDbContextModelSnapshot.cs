@@ -199,6 +199,20 @@ namespace Deployed_Project_Monitoring_Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("github_connected_at")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("github_default_branch")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("github_repo")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)");
+
+                    b.Property<long?>("github_repo_id")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("heartbeat_enabled")
                         .HasColumnType("boolean");
 
